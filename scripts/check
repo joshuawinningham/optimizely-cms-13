@@ -2,7 +2,7 @@
 """Read-only check of both CMS 13 rendering paths. No cookies are sent."""
 from html import unescape
 from urllib.request import build_opener, ProxyHandler, HTTPRedirectHandler
-from urllib.error import HTTPError
+from subprocess import check_output
 from urllib.parse import urlsplit
 import json
 
@@ -23,13 +23,14 @@ def load(base, path):
 def html(base, path):
     return unescape(load(base, path).decode())
 
-try:
-    load(cms, "/Optimizely/CMS/")
-except HTTPError as e:
-    location = urlsplit(e.headers.get("Location", ""))
-    assert e.code == 302 and location.path.lower() == "/util/login", "Check the editor login redirect"
-else:
-    raise SystemExit("Expected an anonymous request to require login.")
+# Check the editor's anonymous redirect without following it to another origin.
+result = check_output([
+    "curl", "-q", "--noproxy", "*", "-sS", "--max-time", "12", "-o", "/dev/null",
+    "-w", "%{http_code} %{redirect_url}", cms + "/Optimizely/CMS/"
+], text=True)
+status, redirect = result.split(" ", 1)
+login = urlsplit(redirect)
+assert status == "302" and login.netloc == "localhost:5088" and login.path.lower() == "/util/login", "Unexpected CMS login redirect"
 
 home = html(cms, "/")
 assert "Optimizely CMS 13" in home
