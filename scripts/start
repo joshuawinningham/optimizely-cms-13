@@ -1,0 +1,54 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+cd "$(dirname "$0")/.."
+export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.docker/bin:$PATH:/usr/sbin"
+if [[ -x .local/dotnet/dotnet ]]; then
+  export DOTNET_ROOT="$PWD/.local/dotnet"
+  export PATH="$DOTNET_ROOT:$PATH"
+fi
+export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
+fail() { printf '%s\n' "$*" >&2; exit 1; }
+if lsof -nP -iTCP:5088 -sTCP:LISTEN >/dev/null; then fail "Port 5088 is already in use. Check the CMS 13 window."; fi
+[[ "$(dotnet --version)" == 10.* ]] || fail 'Install the .NET 10 SDK first.'
+unset DOCKER_HOST
+export DOCKER_CONTEXT=desktop-linux
+[[ "$(docker context inspect --format '{{.Endpoints.docker.Host}}')" == unix://* ]] || fail 'A local Docker Desktop socket is required.'
+docker info >/dev/null 2>&1 || fail 'Open Docker Desktop first.'
+container=optimizely-portfolio13-db
+volume=optimizely-portfolio13-data
+image=mcr.microsoft.com/mssql/azure-sql-db-server@sha256:2d19877a3d2e3fa1bc189a047513649490dde56e01072c41975c8522f1ae5601
+mkdir -p .local App_Data
+if [[ "${1:-}" != --no-build ]]; then
+  dotnet restore --locked-mode
+  dotnet build --no-restore
+fi
+if ! docker container inspect "$container" >/dev/null 2>&1; then
+  if docker volume inspect "$volume" >/dev/null 2>&1 && [[ ! -s .local/sql-password ]]; then
+    fail 'This volume has existing data. Restore the matching .local folder.'
+  fi
+  if lsof -nP -iTCP:14634 -sTCP:LISTEN >/dev/null; then fail 'Port 14634 is busy.'; fi
+  if [[ "${ACCEPT_EULA:-}" != Y ]]; then
+    read -r -p 'Accept Microsoft SQL terms (https://aka.ms/useterms) for this local database? Type YES: ' answer
+    [[ "$answer" == YES ]] || fail 'Database creation cancelled.'
+  fi
+  if [[ ! -s .local/sql-password ]]; then printf 'Qm9!%s' "$(openssl rand -hex 24)" > .local/sql-password; fi
+  MSSQL_SA_PASSWORD="$(cat .local/sql-password)" docker run -d --name "$container" \
+    --env ACCEPT_EULA=Y --env MSSQL_SA_PASSWORD -p 127.0.0.1:14634:1433 \
+    -v "$volume:/var/opt/mssql" "$image" >/dev/null
+fi
+[[ -s .local/sql-password ]] || fail 'Restore the matching .local folder.'
+[[ "$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/var/opt/mssql"}}{{.Name}}{{end}}{{end}}' "$container")" == "$volume" ]] || fail 'Unexpected SQL volume.'
+if [[ "$(docker inspect -f '{{.State.Running}}' "$container")" != true ]]; then docker start "$container" >/dev/null; fi
+[[ "$(docker port "$container" 1433/tcp)" == "127.0.0.1:14634" ]] || fail 'Unexpected SQL port mapping.'
+sql() {
+  docker exec "$container" sh -c 'export SQLCMDPASSWORD="$MSSQL_SA_PASSWORD"; exec /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -b -l 3 -Q "$1"' sh "$1"
+}
+for i in {1..60}; do
+  if sql "SELECT 1" >/dev/null 2>&1; then break; fi
+  sleep 1
+done
+sql "IF DB_ID(N'OptimizelyPortfolio13') IS NULL CREATE DATABASE [OptimizelyPortfolio13];"
+export ConnectionStrings__EPiServerDB="Server=127.0.0.1,14634;Database=OptimizelyPortfolio13;User Id=sa;Password=$(cat .local/sql-password);Encrypt=True;TrustServerCertificate=True"
+export ASPNETCORE_ENVIRONMENT=Development DOTNET_ENVIRONMENT=Development
+exec dotnet bin/Debug/net10.0/Portfolio13.dll
