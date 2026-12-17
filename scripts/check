@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""Read-only check of both CMS 13 rendering paths. No cookies are sent."""
+from html import unescape
+from urllib.request import build_opener, ProxyHandler, HTTPRedirectHandler
+from urllib.error import HTTPError
+from urllib.parse import urlsplit
+import json
+
+cms = "http://localhost:5088"
+web = "http://127.0.0.1:5089"
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None
+
+client = build_opener(ProxyHandler({}), NoRedirect())
+def load(base, path):
+    assert path.startswith("/") and not path.startswith("//")
+    with client.open(base + path, timeout=15) as response:
+        assert response.status == 200
+        return response.read()
+
+def html(base, path):
+    return unescape(load(base, path).decode())
+
+try:
+    load(cms, "/Optimizely/CMS/")
+except HTTPError as e:
+    location = urlsplit(e.headers.get("Location", ""))
+    assert e.code == 302 and location.path.lower() == "/util/login", "Check the editor login redirect"
+else:
+    raise SystemExit("Expected an anonymous request to require login.")
+
+home = html(cms, "/")
+assert "Optimizely CMS 13" in home
+gallery = html(web, "/")
+assert "published locally with Optimizely CMS 13" in gallery
+assert "Local CMS 13 feed" in html(web, "/architecture")
+projects = json.loads(load(cms, "/api/projects"))
+assert projects, "No published projects"
+assert len(projects) == len({p["slug"] for p in projects})
+for p in projects:
+    slug, key = p["slug"], p["thumbnail"]
+    cover = p["image"] if key == "screenshot" else "/covers/" + key + ".svg"
+    assert cover and "url(" + cover + ")" in gallery, slug
+    assert f'href="/work/{slug}"' in gallery and f'href="{p["path"]}"' in home, slug
+    assert load(web, cover), slug
+    for page in [home, gallery, html(cms, p["path"]), html(web, "/work/" + slug)]:
+        assert p["title"] in page and p["summary"] in page, slug
+    if p["image"]:
+        assert load(web, p["image"]) == load(cms, p["image"]), slug
+    print("OK", slug, key)
+print("Verified CMS login gate, feed, Razor and Next.js for", len(projects), "published projects.")
