@@ -11,13 +11,22 @@ public class Program
 
     public static async Task Main(string[] args)
     {
-        using var host = Host.CreateDefaultBuilder(args)
+        var checkPublish = args is ["--verify-publish"];
+        using var host = Host.CreateDefaultBuilder(checkPublish ? [] : args)
             .ConfigureCmsDefaults()
             .ConfigureWebHostDefaults(web => web.UseUrls(BaseUrl).UseStartup<Startup>())
             .Build();
         await host.StartAsync();
         using (var scope = host.Services.CreateScope())
+        {
             await FirstRun.InitializeAsync(scope.ServiceProvider);
+            if (checkPublish)
+            {
+                try { await PublishCheck.RunAsync(scope.ServiceProvider); }
+                finally { await host.StopAsync(); }
+                return;
+            }
+        }
         await host.WaitForShutdownAsync();
     }
 }
