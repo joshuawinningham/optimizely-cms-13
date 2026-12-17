@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>@ViewData["Title"] · Joshua Winningham</title>
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="stylesheet" href="~/site.css" asp-append-version="true" />
+    <required-client-resources area="Header" />
+</head>
+<body>
+    @Html.FullRefreshPropertiesMetaData()
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="wrap">
+        <a class="brand" href="/"><img src="/favicon.svg" width="38" height="38" alt="" />Joshua Winningham</a>
+        <nav aria-label="Main">
+            <a class="personal" href="https://www.joshwinningham.com">Portfolio <span aria-hidden="true">↗</span></a>
+            <a class="editor" href="/Optimizely/CMS/" target="_top"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m3 21 5-1 13-13-4-4L4 16zM14 6l4 4"/></svg>Open CMS</a>
+        </nav>
+    </header>
+    <main id="main" class="wrap">
+        @RenderBody()
+    </main>
+    <footer class="wrap">
+        <a href="/">Joshua Winningham</a>
+        <span>Optimizely CMS 13 <span aria-hidden="true">·</span> Local preview</span>
+    </footer>
+    <required-client-resources area="Footer" />
+</body>
+</html>

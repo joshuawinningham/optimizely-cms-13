@@ -1,0 +1,14 @@
+@model CaseStudyPage
+@if (Model.Screenshot is not null && Screenshots.Options.TryGetValue(Model.Screenshot, out var name))
+{
+    <div class="art @Model.Screenshot">
+        <div class="window">
+            <div class="chrome" aria-hidden="true"><i></i><i></i><i></i></div>
+            <img src="/images/@(Model.Screenshot).png" alt="@name interface" />
+        </div>
+    </div>
+}
+else
+{
+    <div class="art placeholder" aria-hidden="true">✳</div>
+}

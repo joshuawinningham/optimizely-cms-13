@@ -1,0 +1,30 @@
+@model CaseStudyPage
+@inject ProjectCatalog Projects
+@{
+    ViewData["Title"] = Model.Heading;
+    var items = Projects.List(Model.ParentLink);
+    var index = Array.FindIndex(items, p => p.ContentLink.ID == Model.ContentLink.ID);
+    var next = items.Length > 1 && index >= 0 ? items[(index + 1) % items.Length] : null;
+}
+<a class="back" href="/">← All case studies</a>
+<article class="detail">
+    <div class="lead">
+        <div class="label" epi-property="@Model.ProjectType">@Model.ProjectType</div>
+        <h1 epi-property="@Model.Heading">@Model.Heading</h1>
+        <p epi-property="@Model.Summary">@Model.Summary</p>
+        @if (Uri.TryCreate(Model.ProjectUrl, UriKind.Absolute, out var destination) && destination.Scheme == "https")
+        {
+            <a class="read" href="@destination.AbsoluteUri">Visit project <span aria-hidden="true">↗</span></a>
+        }
+    </div>
+    <partial name="_Preview" model="Model" />
+    <div class="story">
+        <div><h2>The problem</h2><p epi-property="@Model.Challenge">@Model.Challenge</p></div>
+        <div><h2>The build</h2><p epi-property="@Model.Approach">@Model.Approach</p></div>
+        <div><h2>Technology</h2><p epi-property="@Model.Stack">@Model.Stack</p></div>
+    </div>
+    @if (next != null)
+    {
+        <a class="next" href="@Url.ContentUrl(next.ContentLink)"><span class="label">Next case study</span> @next.Heading →</a>
+    }
+</article>

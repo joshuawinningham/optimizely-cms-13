@@ -1,0 +1,33 @@
+@model PortfolioPage
+@inject ProjectCatalog Projects
+@{
+    ViewData["Title"] = Model.Heading;
+    var items = Projects.List(Model.ContentLink);
+}
+<div class="intro">
+    <h1><span epi-property="@Model.Heading">@Model.Heading</span><span class="stop" aria-hidden="true">.</span></h1>
+    <p epi-property="@Model.Intro">@Model.Intro</p>
+</div>
+<section class="grid" aria-label="Case studies">
+    @for (var index = 0; index < items.Length; index++)
+    {
+        var item = items[index];
+        <article class="@(index == 0 ? "featured" : "small")">
+            <partial name="_Preview" model="item" />
+            <div class="description">
+                <div class="label"><b>@((index + 1).ToString("00"))</b> @item.ProjectType</div>
+                <h2><a href="@Url.ContentUrl(item.ContentLink)">@item.Heading</a></h2>
+                <p>@item.Summary</p>
+                @if (index == 0)
+                {
+                    <div class="tech">@string.Join("   /   ", item.Stack.Split(',', StringSplitOptions.TrimEntries))</div>
+                }
+                <span class="read" aria-hidden="true">Read case study <span>→</span></span>
+            </div>
+        </article>
+    }
+    @if (items.Length == 0)
+    {
+        <p>Publish a case study under this page in Optimizely to add it here.</p>
+    }
+</section>
