@@ -12,13 +12,20 @@ public class Program
     public static async Task Main(string[] args)
     {
         var checkPublish = args is ["--verify-publish"];
-        using var host = Host.CreateDefaultBuilder(checkPublish ? [] : args)
+        var repairEditor = args is ["--repair-editor"];
+        using var host = Host.CreateDefaultBuilder(checkPublish || repairEditor ? [] : args)
             .ConfigureCmsDefaults()
             .ConfigureWebHostDefaults(web => web.UseUrls(BaseUrl).UseStartup<Startup>())
             .Build();
         await host.StartAsync();
         using (var scope = host.Services.CreateScope())
         {
+            if (repairEditor)
+            {
+                try { await EditorAccess.RepairAsync(scope.ServiceProvider); }
+                finally { await host.StopAsync(); }
+                return;
+            }
             await FirstRun.InitializeAsync(scope.ServiceProvider);
             if (checkPublish)
             {

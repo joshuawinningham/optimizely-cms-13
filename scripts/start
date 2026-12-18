@@ -21,9 +21,9 @@ image=mcr.microsoft.com/mssql/azure-sql-db-server@sha256:2d19877a3d2e3fa1bc189a0
 mkdir -p .local App_Data
 build=true
 case "${1:-}" in
-  ""|--verify-publish) ;;
+  ""|--verify-publish|--repair-editor) ;;
   --no-build) build=false; shift ;;
-  *) fail "Usage: scripts/start [--verify-publish|--no-build]" ;;
+  *) fail "Usage: scripts/start [--verify-publish|--repair-editor|--no-build]" ;;
 esac
 if [[ "$build" == true ]]; then
   dotnet restore --locked-mode

@@ -11,6 +11,7 @@ namespace Portfolio;
 
 internal static class FirstRun
 {
+    internal const string EditorLogin = "editor13";
     private static readonly CultureInfo English = CultureInfo.GetCultureInfo("en");
 
     public static async Task InitializeAsync(IServiceProvider services)
@@ -77,7 +78,9 @@ internal static class FirstRun
             "A site owner who sees a competitor cited in a search answer needs a way to compare results and understand which technical issues they can address.",
             "I brought citation tests, competitor comparisons and technical checks together in saved reports. The reports pair findings with concrete changes a site owner can make, and six public tools let people run individual checks.");
 
-        var site = new InProcessWebsite("portfolio13", home.ContentLink.ToReferenceWithoutVersion())
+        var entry = home.ContentLink.ToReferenceWithoutVersion();
+        await EditorAccess.EnsureAsync(services, entry, grant: true);
+        var site = new InProcessWebsite("portfolio13", entry)
         {
             DisplayName = "Selected work · CMS 13",
             Hosts = { new ApplicationHost("localhost:5088") { Type = ApplicationHostType.Primary },
@@ -88,7 +91,6 @@ internal static class FirstRun
 
     private static async Task CreateEditorAsync(IServiceProvider services)
     {
-        const string login = "editor13";
         const string group = "Administrators";
         const string passwordPath = ".local/editor-password";
         var users = services.GetRequiredService<ApplicationUserManager<ApplicationUser>>();
@@ -96,7 +98,7 @@ internal static class FirstRun
         if (!await roles.RoleExistsAsync(group))
             Check(await roles.CreateAsync(new IdentityRole(group)));
 
-        var user = await users.FindByNameAsync(login);
+        var user = await users.FindByNameAsync(EditorLogin);
         if (user is null)
         {
             var password = "Jw7!" + Convert.ToHexString(RandomNumberGenerator.GetBytes(20));
@@ -105,7 +107,7 @@ internal static class FirstRun
                 File.SetUnixFileMode(passwordPath, UnixFileMode.UserRead | UnixFileMode.UserWrite);
             user = new ApplicationUser
             {
-                UserName = login, Email = "editor13@localhost.invalid", IsApproved = true, EmailConfirmed = true
+                UserName = EditorLogin, Email = "editor13@localhost.invalid", IsApproved = true, EmailConfirmed = true
             };
             Check(await users.CreateAsync(user, password));
         }
