@@ -1,6 +1,22 @@
 # Selected work with Optimizely CMS 13
 
-This independent learning project ports the four case studies from my CMS 12 portfolio to Optimizely CMS 13.8.0 on .NET 10. It connects to the same Next.js gallery through a dedicated development mode. All CMS content and SQL data stay local.
+[View the Next.js gallery](https://optimizely-nextjs-portfolio.vercel.app/) · [Try simulated publishing](https://optimizely-nextjs-portfolio.vercel.app/demo) · [Frontend source](https://github.com/joshuawinningham/optimizely-nextjs-portfolio)
+
+I ported four case studies from [my CMS 12 project](https://github.com/joshuawinningham/optimizely-cms-portfolio) to Optimizely CMS 13.8.0 on .NET 10 to compare two ways to deliver the same content. ASP.NET Core renders Razor views. A separate Next.js app reads published JSON from the same CMS and queries it with GraphQL.js.
+
+**On Vercel**, visitors see an export of the published records. The practice editor only changes its preview cards. **Locally**, the CMS editor saves private drafts to SQL and publishes to both frontends. The database, generated credentials and live editor stay on the developer's computer.
+
+## Local development
+
+On macOS, install the .NET 10 SDK, Node.js 24 and Docker Desktop. Clone both repositories into the same parent directory and install the frontend dependencies.
+
+```sh
+git clone https://github.com/joshuawinningham/optimizely-cms-13.git
+git clone https://github.com/joshuawinningham/optimizely-nextjs-portfolio.git
+cd optimizely-nextjs-portfolio
+npm ci
+cd ../optimizely-cms-13
+```
 
 | Open on this Mac | Purpose |
 | --- | --- |
@@ -13,7 +29,7 @@ This independent learning project ports the four case studies from my CMS 12 por
 ## Start on this Mac
 
 1. Open Docker Desktop. Double-click **Start CMS 13.command** in this folder and leave the terminal open. On a first installation the SQL image requires agreement to [Microsoft's terms](https://aka.ms/useterms).
-2. Open the gallery and editor above in Developer Chrome. Sign in as **editor13** using **Copy CMS 13 password.command**. This copies the initial password without displaying it. If you change it, use the new password from your password manager.
+2. Open the gallery and editor above in your browser. Sign in as **editor13** using **Copy CMS 13 password.command**. This copies the initial password without displaying it. If you change it, use the new password from your password manager.
 3. Open **Selected work / TrueTourney** and choose **All Properties / Content**. Change **Thumbnail** from **Baseball stadium** to **Project screenshot**. Leave the Screenshot field as-is. After autosave, refresh the gallery. The stadium is still live.
 4. Publish the changes and refresh the gallery. The screenshot should replace the stadium on the card. Restore **Baseball stadium**, publish again and refresh. The case study URL and detail image stay the same.
 5. Press Control-C in the launch terminal to stop its servers. To stop just this database, run `docker --context desktop-linux stop optimizely-portfolio13-db`. Preserve the named volume and the matching private `.local` folder.
@@ -32,12 +48,12 @@ The CMS 12 launcher and database remain separate on ports 5086, 5087 and 14632. 
 
 ## Code and prerequisites
 
-- The new project uses the .NET 10 SDK, Docker Desktop for Mac, Bash, OpenSSL and Python 3. The script prefers a project-private SDK in `.local/dotnet`. The original .NET 8 installation stays in place. NuGet dependencies are locked.
-- Use the sibling `optimizely-nextjs-portfolio` repository with the local `feature/cms13-local-feed` changes, Node 24 and dependencies installed with `npm ci`. Set `PORTFOLIO_FRONTEND` if the checkout lives elsewhere.
+- The new project uses the .NET 10 SDK, Docker Desktop for Mac, Bash, OpenSSL and Python 3. The script prefers a project-private SDK in `.local/dotnet`. NuGet dependencies are locked.
+- Use the sibling `optimizely-nextjs-portfolio` repository with Node 24 and dependencies installed with `npm ci`. Set `PORTFOLIO_FRONTEND` if the checkout lives elsewhere.
 - For separate terminals, run `./scripts/start` here and `npm run dev:cms13` in the frontend. The existing `npm run dev:cms` still uses CMS 12. The default deployment still uses the reviewed export. No public build reads either loopback feed.
 - [Models/Pages.cs](Models/Pages.cs) declares typed pages and validates the thumbnail selection. [FirstRun.cs](FirstRun.cs) initializes an empty, separate database and registers the CMS 13 application. It never upgrades or writes to the CMS 12 database.
 - [Pages.cs](Pages.cs) selects readable, published case studies visible in navigation. Next.js fetches the feed per request, validates it with Zod and executes a query using GraphQL.js. The four SVGs live in the existing frontend. The practice editor at /demo is a simulation.
-- This uses the local MVC and Identity configuration. Hosted Optimizely Graph, Opti ID, SaaS CMS and Visual Builder integration are outside this build. See [CMS 13 overview](https://docs.optimizely.com/cms-13/docs).
+- Visual Builder previews the Razor page. Next.js reads only published records. This learning project uses local Identity and a custom API. Hosted Optimizely Graph, Opti ID and SaaS CMS are outside this build. See [CMS 13 overview](https://docs.optimizely.com/cms-13/docs).
 
 ## Verify
 
