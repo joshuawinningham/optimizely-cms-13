@@ -15,6 +15,9 @@ internal static class PublishCheck
         var content = services.GetRequiredService<IContentRepository>();
         var versions = services.GetRequiredService<IContentVersionRepository>();
         var home = services.GetRequiredService<IApplicationRepository>().Get<InProcessWebsite>("portfolio13")!;
+        // The test below uses the content repository directly. Check the real
+        // account's access separately before creating any versions.
+        await EditorAccess.EnsureAsync(services, home.EntryPoint.ToReferenceWithoutVersion(), grant: false);
         var en = CultureInfo.GetCultureInfo("en");
         var original = content.GetChildren<CaseStudyPage>(home.EntryPoint, en).Single(p => p.URLSegment == "true-tourney");
         var link = original.ContentLink.ToReferenceWithoutVersion();

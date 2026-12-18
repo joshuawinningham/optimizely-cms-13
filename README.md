@@ -18,6 +18,16 @@ This independent learning project ports the four case studies from my CMS 12 por
 4. Publish the changes and refresh the gallery. The screenshot should replace the stadium on the card. Restore **Baseball stadium**, publish again and refresh. The case study URL and detail image stay the same.
 5. Press Control-C in the launch terminal to stop its servers. To stop just this database, run `docker --context desktop-linux stop optimizely-portfolio13-db`. Preserve the named volume and the matching private `.local` folder.
 
+### Check the live preview
+
+In **Selected work → TrueTourney**, use **Select view → Visual Builder**. Edit **Summary** and press Tab. After **Autosaved**, the preview on the right should show the draft. The standalone Razor pages, JSON feed and Next.js gallery still show the published version. Choose **Publish → Publish Changes** and refresh them to see the new summary. The separate Next.js `/demo` simulation only updates its own cards.
+
+### If the editor shows crossed-out pencils
+
+The account needs both permission to open the CMS and permission to edit its pages. The first run grants `editor13` read, edit and publish access on **Selected work**. The case studies inherit that rule. Visitors retain read-only access. The site root and independent child permissions are left alone.
+
+For an older local database missing this grant, stop the CMS 13 launcher and run `./scripts/start --repair-editor` from this folder. It copies the existing rules onto the portfolio index, adds the editor's rule if needed, checks the index and its case studies, then exits. Relaunch **Start CMS 13.command** and reload the editor. Ordinary restarts preserve subsequent permission changes.
+
 The CMS 12 launcher and database remain separate on ports 5086, 5087 and 14632. This project uses 5088, 5089 and SQL on 127.0.0.1:14634. Keep both local CMS installations on loopback. Never commit or publish the SDK folder, runtime data, database, license files or passwords.
 
 ## Code and prerequisites
@@ -31,6 +41,6 @@ The CMS 12 launcher and database remain separate on ports 5086, 5087 and 14632. 
 
 ## Verify
 
-Run `./scripts/check` with both servers up to compare the editor login gate, API, Razor pages, images and Next.js routes. This is read-only.
+Run `./scripts/check` with both servers up to compare the editor login gate, API, Razor pages, images and Next.js routes. This is read-only. The publishing test below also checks the local editor's effective page permissions and visitor access before writing content. It leaves permissions unchanged.
 
 For the optional real publishing test, leave only the CMS 13 frontend running on 5089 and stop the CMS 13 backend. Make sure TrueTourney has its original stadium thumbnail and no pending edits. Run `./scripts/start --verify-publish`. The command starts the CMS, saves a private draft using the content repository, checks the public output before and after publishing, restores and republishes the stadium, and shuts down the backend. It adds entries to local version history. Avoid concurrent editing. If interrupted, check the editor and restore the original cover before rerunning.
